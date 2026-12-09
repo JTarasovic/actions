@@ -171,13 +171,15 @@ runs:
             exit 1 ;;
         esac
 
+    # zizmor flags the GITHUB_PATH write: it's add-to-path, opted into, of a
+    # fresh directory under RUNNER_TEMP, after the asset is verified
     - id: install
       shell: bash
       env:
         INSTALL: ${{ steps.setup.outputs.install }}
         EXECUTABLE_PATH: ${{ inputs.executable-path }}
         ADD_TO_PATH: ${{ inputs.add-to-path }}
-      run: |
+      run: | # zizmor: ignore[github-env]
         set -euo pipefail
         exe="$INSTALL/$EXECUTABLE_PATH"
         if [ ! -f "$exe" ]; then

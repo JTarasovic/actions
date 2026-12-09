@@ -15,7 +15,7 @@ directory. Verification failures are fatal — there is no bypass or fallback.
 ```yaml
 - name: Install gh
   id: install
-  uses: JTarasovic/download-verify-install@v1
+  uses: JTarasovic/actions/download-verify-install@v1
   with:
     source-repository: cli/cli
     tag: v2.100.0
@@ -32,7 +32,7 @@ directory. Verification failures are fatal — there is no bypass or fallback.
 Pin to an immutable release for stronger supply-chain guarantees:
 
 ```yaml
-uses: JTarasovic/download-verify-install@<commit-sha>   # or @v1.2.3
+uses: JTarasovic/actions/download-verify-install@<commit-sha>   # or @v1.2.3
 ```
 
 ## Inputs
@@ -92,32 +92,8 @@ permissions:
 `ubuntu-*` and `windows-*` GitHub-hosted runners (and equivalent self-hosted
 runners). Both provide the `gh` CLI, `tar`, and `sha256sum` used by the action.
 
-## Local development
-
-Tooling is pinned with [mise](https://mise.jdx.dev/); tasks lint the workflows and
-run the CI jobs locally with [act](https://github.com/nektos/act) (needs Docker).
-
-```bash
-mise install          # actionlint, shellcheck, gh, act
-mise run lint         # actionlint (+ shellcheck on embedded run: scripts)
-mise run test:success # install a real attested cli/cli release, assert it runs
-mise run test:reject  # assert bad checksum / missing attestation / wrong identity are rejected
-mise run check        # lint + both test jobs
-```
-
-The test tasks hit the real GitHub API and reuse your `gh auth` token
-automatically (`gh` is provided by mise); export `GITHUB_TOKEN` to override.
-
-The Windows matrix leg only runs on GitHub-hosted runners (act uses Linux containers).
-
-## Releasing (maintainers)
-
-Every push to `main` publishes a release. Commit messages follow
-[Conventional Commits](https://www.conventionalcommits.org/): a breaking change
-bumps major, `feat` bumps minor, anything else bumps patch — so every push
-produces a new immutable `vX.Y.Z` tag and moves the `vX` convenience tag.
-Consumers may pin by `vX`, `vX.Y.Z`, or commit SHA.
+Local development and releases: the repo's [README](../README.md).
 
 ## License
 
-[MIT](./LICENSE)
+[MIT](../LICENSE)
