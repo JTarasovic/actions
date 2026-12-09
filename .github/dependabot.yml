@@ -1,10 +1,14 @@
 version: 2
 updates:
-  # Keep the SHA-pinned third-party actions in workflows up to date.
+  # The SHA-pinned actions in the workflows (/) and in the composite actions
+  # (one folder each)
   - package-ecosystem: github-actions
-    directory: "/"
+    directories: ["/", "/*"]
     schedule:
       interval: weekly
+    # new releases wait a week, in case one is pulled or compromised
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: chore
     groups:

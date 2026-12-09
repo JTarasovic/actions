@@ -1,0 +1,49 @@
+# Runs the repo's pre-commit hooks on every file. The repo's mise tools are
+# installed first, for hooks that use them; pre-commit comes from mise when the
+# repo pins it there, from pipx otherwise.
+name: pre-commit
+
+on:
+  workflow_call:
+    inputs:
+      skip:
+        description: Hook ids to skip, comma-separated (pre-commit's SKIP)
+        type: string
+        default: ""
+      mise-tools:
+        description: The repo's mise tools to install, space-separated; empty for all of them
+        type: string
+        default: ""
+
+permissions: {}
+
+jobs:
+  pre-commit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install_args: ${{ inputs.mise-tools }}
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+
+      - name: pre-commit
+        env:
+          SKIP: ${{ inputs.skip }}
+        run: |
+          if command -v pre-commit >/dev/null; then
+            pre-commit run --all-files --show-diff-on-failure
+          else
+            pipx run pre-commit run --all-files --show-diff-on-failure
+          fi

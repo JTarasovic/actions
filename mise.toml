@@ -1,5 +1,7 @@
 [tools]
-actionlint = "latest"
+# actionlint and zizmor: the versions lint.yml defaults to
+actionlint = "1.7.12"
+zizmor = "1.33.1"
 shellcheck = "latest"
 gh = "latest"
 # act needs a Docker daemon; install it if you want to run workflows locally.
@@ -10,23 +12,23 @@ act = "latest"
 ACT_IMAGE = "catthehacker/ubuntu:full-latest"
 
 [tasks.lint]
-description = "Lint workflows with actionlint (shellcheck runs on embedded scripts)"
-run = "actionlint -color"
+description = "actionlint (shellcheck on embedded scripts) and zizmor, as lint.yml runs them"
+run = ["actionlint -color", "zizmor ."]
 
 [tasks."test:success"]
-description = "act: install a real attested cli/cli release on Linux and assert it runs"
+description = "act: download-verify-install installs a real attested cli/cli release on Linux, and it runs"
 run = """
 GITHUB_TOKEN="${GITHUB_TOKEN:-$(gh auth token 2>/dev/null)}" \
-act push -j install-success --matrix os:ubuntu-latest \
+act push -W .github/workflows/_ci.yml -j install-success --matrix os:ubuntu-latest \
   -P "ubuntu-latest=$ACT_IMAGE" -s GITHUB_TOKEN \
   --container-architecture linux/amd64
 """
 
 [tasks."test:reject"]
-description = "act: assert invalid checksum, missing attestation and wrong identity are rejected"
+description = "act: download-verify-install rejects a bad checksum, a missing attestation and the wrong identity"
 run = """
 GITHUB_TOKEN="${GITHUB_TOKEN:-$(gh auth token 2>/dev/null)}" \
-act push -j reject-invalid \
+act push -W .github/workflows/_ci.yml -j reject-invalid \
   -P "ubuntu-latest=$ACT_IMAGE" -s GITHUB_TOKEN \
   --container-architecture linux/amd64
 """

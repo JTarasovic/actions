@@ -1,0 +1,44 @@
+# Labels a new or reopened issue for triage when it has no status label yet.
+# Call it from an issues event (types: [opened, reopened]), with
+# permissions: issues: write.
+name: Issue inbox
+
+on:
+  workflow_call:
+    inputs:
+      label:
+        description: The label for issues waiting on triage
+        type: string
+        default: status:inbox
+      prefix:
+        description: Labels starting with this are status labels
+        type: string
+        default: "status:"
+
+permissions: {}
+
+jobs:
+  inbox:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Label the issue when it has no status label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          LABEL: ${{ inputs.label }}
+          PREFIX: ${{ inputs.prefix }}
+        run: |
+          if [ -z "$NUMBER" ]; then
+            echo "::error::issue-inbox runs on issues events only"
+            exit 1
+          fi
+          count=$(gh issue view "$NUMBER" --json labels |
+            jq --arg p "$PREFIX" '[.labels[].name | select(startswith($p))] | length')
+          if [ "$count" -eq 0 ]; then
+            gh issue edit "$NUMBER" --add-label "$LABEL"
+          else
+            echo "Issue #$NUMBER already has a status label; nothing to do."
+          fi

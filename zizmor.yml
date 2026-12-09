@@ -1,0 +1,5 @@
+rules:
+  # GitHub's $/ self-repository syntax (2026-07): actionlint 1.7.12 and act
+  # don't know it yet, so the workflows keep ./
+  self-repository:
+    disable: true

@@ -1,3 +1,5 @@
+# The repo's own CI: lint, download-verify-install's tests, then a release.
+# The _ prefix: not a reusable workflow, not for callers.
 name: ci
 
 on:
@@ -14,6 +16,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # actionlint and zizmor, through the workflow callers use
+  lint:
+    uses: ./.github/workflows/lint.yml
+
   # Happy path: install a real, attested cli/cli release on Linux and Windows
   # and prove the installed binary actually runs.
   install-success:
@@ -32,6 +38,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Resolve latest cli/cli release
         id: meta
@@ -53,7 +61,7 @@ jobs:
 
       - name: Download, verify & install
         id: dvi
-        uses: ./
+        uses: ./download-verify-install
         with:
           source-repository: cli/cli
           tag: ${{ steps.meta.outputs.tag }}
@@ -101,6 +109,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Resolve latest cli/cli release
         id: meta
@@ -136,7 +146,7 @@ jobs:
       - name: Attempt install (expected to fail)
         id: attempt
         continue-on-error: true
-        uses: ./
+        uses: ./download-verify-install
         with:
           source-repository: cli/cli
           tag: ${{ steps.meta.outputs.tag }}
@@ -160,10 +170,10 @@ jobs:
           fi
           echo "Case '$CASE' was correctly rejected."
 
-  # Release only after the whole test suite (Linux + Windows install, all
-  # rejection cases) has succeeded, and only for pushes to main.
+  # Release only after lint and the whole test suite (Linux + Windows install,
+  # all rejection cases) have succeeded, and only for pushes to main.
   release:
-    needs: [install-success, reject-invalid]
+    needs: [lint, install-success, reject-invalid]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -173,10 +183,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Compute version
         id: version
-        uses: PaulHatch/semantic-version@4d6da96a9bc3116da3613309a11ff75fba58eb8d # v6.0.4
+        uses: PaulHatch/semantic-version@5ae1354e589c5a67345fb2c6e65b025ff676d7c7 # v6.0.7
         with:
           # Conventional Commits: breaking (type! or BREAKING CHANGE) -> major,
           # feat -> minor, anything else -> patch. Every push bumps at least the
@@ -188,9 +199,12 @@ jobs:
           search_commit_body: true
           version_format: '${major}.${minor}.${patch}'
 
+      # Through the API, so the checkout keeps no credentials. vX.Y.Z is fixed
+      # (keep's infra/github/repos.tf protects v*.*.*); vX follows the latest
       - name: Publish release and tags
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           VERSION: ${{ steps.version.outputs.version }}
           MAJOR: ${{ steps.version.outputs.major }}
         run: |
@@ -203,15 +217,13 @@ jobs:
             exit 0
           fi
 
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --generate-notes
 
-          # Immutable version tag.
-          git tag "$tag"
-          git push origin "$tag"
-          gh release create "$tag" --title "$tag" --generate-notes
-
-          # Moving major-version convenience tag (e.g. v1).
-          git tag -f "$major_tag"
-          git push -f origin "$major_tag"
-          echo "Released $tag and updated $major_tag."
+          if gh api "repos/$GH_REPO/git/ref/tags/$major_tag" >/dev/null 2>&1; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$major_tag" \
+              -f sha="$GITHUB_SHA" -F force=true >/dev/null
+          else
+            gh api -X POST "repos/$GH_REPO/git/refs" \
+              -f ref="refs/tags/$major_tag" -f sha="$GITHUB_SHA" >/dev/null
+          fi
+          echo "Released $tag and moved $major_tag to it."

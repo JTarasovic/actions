@@ -1,0 +1,48 @@
+# Lints a repo's GitHub Actions: actionlint (with shellcheck on run: scripts)
+# and zizmor's security audits. zizmor reads the caller's zizmor.yml, if any.
+name: Lint workflows
+
+on:
+  workflow_call:
+    inputs:
+      actionlint-version:
+        description: actionlint version, installed with mise
+        type: string
+        default: "1.7.12"
+      zizmor-version:
+        description: zizmor version, installed with mise
+        type: string
+        default: "1.33.1"
+
+permissions: {}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      # the caller's own mise.toml, if it has one
+      MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install: false
+
+      - name: actionlint
+        env:
+          VERSION: ${{ inputs.actionlint-version }}
+        run: mise x "actionlint@$VERSION" -- actionlint -color
+
+      # The online audits (known-vulnerable actions, impostor commits) need a
+      # token; the job's read-only one is enough
+      - name: zizmor
+        if: ${{ !cancelled() }}
+        env:
+          VERSION: ${{ inputs.zizmor-version }}
+          GH_TOKEN: ${{ github.token }}
+        run: mise x "zizmor@$VERSION" -- zizmor --format=github .
