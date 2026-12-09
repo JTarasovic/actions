@@ -157,14 +157,24 @@ runs:
       run: |
         set -euo pipefail
         file="$DL/$ASSET"
+        # Windows: Git Bash's tar is GNU tar, which reads D:\... as host:path
+        # and has no zip support, and unzip isn't on every image. Windows' own
+        # tar (bsdtar) takes both formats and drive letters.
+        if [ "$RUNNER_OS" = Windows ]; then
+          tar_cmd="$(cygpath -u "$SYSTEMROOT")/System32/tar.exe"
+        else
+          tar_cmd=tar
+        fi
         case "$ASSET" in
           *.tar.gz|*.tgz)
-            tar -xzf "$file" -C "$INSTALL" ;;
+            "$tar_cmd" -xzf "$file" -C "$INSTALL" ;;
           *.zip)
-            if command -v unzip >/dev/null 2>&1; then
+            if [ "$RUNNER_OS" = Windows ]; then
+              "$tar_cmd" -xf "$file" -C "$INSTALL"
+            elif command -v unzip >/dev/null 2>&1; then
               unzip -q "$file" -d "$INSTALL"
             else
-              tar -xf "$file" -C "$INSTALL"
+              python3 -m zipfile -e "$file" "$INSTALL"
             fi ;;
           *)
             echo "::error::Unsupported archive type for '$ASSET' (expected .tar.gz, .tgz or .zip)" >&2
