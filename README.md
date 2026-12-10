@@ -7,9 +7,11 @@ Composite actions and reusable workflows shared across JTarasovic's repos.
 | Action | What it does |
 | --- | --- |
 | [`download-verify-install`](download-verify-install/README.md) | Downloads a release asset, verifies its build-provenance attestation and SHA256, then installs it |
+| [`pr-title`](pr-title/README.md) | Checks a pull request's title against Conventional Commits, for squash merges |
 
 ```yaml
 - uses: JTarasovic/actions/download-verify-install@v1
+- uses: JTarasovic/actions/pr-title@v1
 ```
 
 ## Reusable workflows
@@ -79,11 +81,12 @@ Every push to `main` releases, once lint and the tests pass. Commit messages fol
 Tools are pinned with [mise](https://mise.jdx.dev/). The test tasks run download-verify-install's CI jobs with [act](https://github.com/nektos/act) (needs Docker) against the real GitHub API, with your `gh auth` token (or `GITHUB_TOKEN`).
 
 ```bash
-mise install          # actionlint, zizmor, shellcheck, gh, act
-mise run lint         # actionlint and zizmor, as lint.yml runs them
-mise run test:success # download-verify-install installs a real attested cli/cli release
-mise run test:reject  # ... and rejects a bad checksum, a missing attestation, the wrong identity
-mise run check        # lint + both test jobs
+mise install           # actionlint, zizmor, shellcheck, gh, act
+mise run lint          # actionlint and zizmor, as lint.yml runs them
+mise run test:success  # download-verify-install installs a real attested cli/cli release
+mise run test:reject   # ... and rejects a bad checksum, a missing attestation, the wrong identity
+mise run test:pr-title # pr-title takes and refuses the titles it should (no act)
+mise run check         # lint + every test
 ```
 
 `_ci.yml` is the repo's own CI; the `_` marks a workflow that isn't for callers. The Windows leg runs only on GitHub-hosted runners (act uses Linux containers).

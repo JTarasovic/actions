@@ -1,0 +1,46 @@
+name: PR title
+description: >-
+  Check a pull request's title against Conventional Commits, for repos that
+  squash-merge with the title as the commit's subject.
+author: JTarasovic
+
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  types:
+    description: "The types allowed, space-separated."
+    required: false
+    default: "build chore ci docs feat fix perf refactor revert style test"
+  scopes:
+    description: "The scopes allowed, space-separated. Empty: any scope, or none."
+    required: false
+    default: ""
+  lowercase:
+    description: >-
+      'true': the summary mustn't start with a capitalized word ("Add").
+      An all-caps word (README) is fine.
+    required: false
+    default: "true"
+  title:
+    description: "The title to check. Default: the pull request's, from the event."
+    required: false
+    default: ${{ github.event.pull_request.title }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check the title
+      shell: bash
+      env:
+        TITLE: ${{ inputs.title }}
+        TYPES: ${{ inputs.types }}
+        SCOPES: ${{ inputs.scopes }}
+        LOWERCASE: ${{ inputs.lowercase }}
+      run: |
+        if [ -z "$TITLE" ]; then
+          echo "::error::No title: run on a pull_request event, or pass title"
+          exit 1
+        fi
+        bash "$GITHUB_ACTION_PATH/check.sh"

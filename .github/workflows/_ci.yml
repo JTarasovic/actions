@@ -1,4 +1,5 @@
-# The repo's own CI: lint, download-verify-install's tests, then a release.
+# The repo's own CI: lint, download-verify-install's and pr-title's tests, then
+# a release.
 # The _ prefix: not a reusable workflow, not for callers.
 name: ci
 
@@ -170,10 +171,45 @@ jobs:
           fi
           echo "Case '$CASE' was correctly rejected."
 
+  # pr-title: check.sh on titles it must take and refuse, then the action
+  # itself, on one of each
+  pr-title:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: check.sh
+        run: bash pr-title/test.sh
+
+      - name: A good title
+        uses: ./pr-title
+        with:
+          title: "feat(pr-title): check a pull request's title"
+          scopes: pr-title download-verify-install
+
+      - name: A bad title (expected to fail)
+        id: bad
+        continue-on-error: true
+        uses: ./pr-title
+        with:
+          title: "Check a pull request's title."
+
+      - name: Assert the action refused it
+        env:
+          OUTCOME: ${{ steps.bad.outcome }}
+        run: |
+          if [ "$OUTCOME" != "failure" ]; then
+            echo "::error::Expected the bad title to be refused, but the outcome was '$OUTCOME'"
+            exit 1
+          fi
+
   # Release only after lint and the whole test suite (Linux + Windows install,
-  # all rejection cases) have succeeded, and only for pushes to main.
+  # all rejection cases, pr-title) have succeeded, and only for pushes to main.
   release:
-    needs: [lint, install-success, reject-invalid]
+    needs: [lint, install-success, reject-invalid, pr-title]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

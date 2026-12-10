@@ -33,9 +33,13 @@ act push -W .github/workflows/_ci.yml -j reject-invalid \
   --container-architecture linux/amd64
 """
 
+[tasks."test:pr-title"]
+description = "pr-title's check.sh on titles it must take and refuse"
+run = "bash pr-title/test.sh"
+
 [tasks.test]
-description = "Run the full local test suite (both act jobs)"
-depends = ["test:success", "test:reject"]
+description = "Run the full local test suite (both act jobs, and pr-title's)"
+depends = ["test:success", "test:reject", "test:pr-title"]
 
 [tasks.check]
 description = "Lint then run the full local test suite"
