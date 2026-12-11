@@ -1,5 +1,5 @@
-# The repo's own CI: lint, download-verify-install's and pr-title's tests, then
-# a release.
+# The repo's own CI: lint, a secret scan, download-verify-install's and
+# pr-title's tests, then a release.
 # The _ prefix: not a reusable workflow, not for callers.
 name: ci
 
@@ -20,6 +20,10 @@ jobs:
   # actionlint and zizmor, through the workflow callers use
   lint:
     uses: ./.github/workflows/lint.yml
+
+  # betterleaks over the whole history, through the workflow callers use
+  secrets:
+    uses: ./.github/workflows/secret-scan.yml
 
   # Happy path: install a real, attested cli/cli release on Linux and Windows
   # and prove the installed binary actually runs.
@@ -206,10 +210,11 @@ jobs:
             exit 1
           fi
 
-  # Release only after lint and the whole test suite (Linux + Windows install,
-  # all rejection cases, pr-title) have succeeded, and only for pushes to main.
+  # Release only after lint, the secret scan and the whole test suite (Linux +
+  # Windows install, all rejection cases, pr-title) have succeeded, and only for
+  # pushes to main.
   release:
-    needs: [lint, install-success, reject-invalid, pr-title]
+    needs: [lint, secrets, install-success, reject-invalid, pr-title]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
