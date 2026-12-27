@@ -74,7 +74,9 @@ jobs:
 
 ## Releasing
 
-Every push to `main` releases, once lint and the tests pass. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/), scoped to the action or workflow (`feat(secret-scan): …`): a breaking change bumps major, `feat` bumps minor, anything else patch.
+Changes land on `main` through a pull request: squash-merged once the code owner approves it and the check `ok` (lint, the secret scan, every test and the title) passes. `gh pr merge --auto --squash` queues it.
+
+Every merge releases, once `ok` passes on `main` too. The pull request's title becomes the commit's, so it follows [Conventional Commits](https://www.conventionalcommits.org/), scoped to the action or workflow (`feat(secret-scan): …`): a breaking change bumps major, `feat` bumps minor, anything else patch.
 
 ## Local development
 

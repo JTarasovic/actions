@@ -7,6 +7,8 @@ on:
   push:
     branches: [main]
   pull_request:
+    # edited: a fixed title is checked again, without a push
+    types: [opened, edited, reopened, synchronize]
   workflow_dispatch:
 
 permissions:
@@ -210,11 +212,44 @@ jobs:
             exit 1
           fi
 
+  # The pull request's own title: it becomes the squash commit's, which decides
+  # the version. Only the step is skipped on a push: `ok` needs the job
+  title:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the title
+        if: github.event_name == 'pull_request'
+        uses: ./pr-title
+        with:
+          # Dependabot writes "chore: Bump …"
+          lowercase: ${{ github.event.pull_request.user.login != 'dependabot[bot]' }}
+
+  # The one check main's ruleset requires: the matrix jobs' own names change
+  # with their values. It always runs, since GitHub takes a skipped required
+  # check as passed
+  ok:
+    needs: [lint, secrets, install-success, reject-invalid, pr-title, title]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$RESULTS"
+          jq -e 'all(.[]; .result == "success")' <<<"$RESULTS" >/dev/null
+
   # Release only after lint, the secret scan and the whole test suite (Linux +
   # Windows install, all rejection cases, pr-title) have succeeded, and only for
   # pushes to main.
   release:
-    needs: [lint, secrets, install-success, reject-invalid, pr-title]
+    needs: [ok]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
