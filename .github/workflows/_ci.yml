@@ -241,7 +241,7 @@ jobs:
           version_format: '${major}.${minor}.${patch}'
 
       # Through the API, so the checkout keeps no credentials. vX.Y.Z is fixed
-      # (keep's infra/github/repos.tf protects v*.*.*); vX follows the latest
+      # (a ruleset protects v*.*.*); vX follows the latest
       - name: Publish release and tags
         env:
           GH_TOKEN: ${{ github.token }}

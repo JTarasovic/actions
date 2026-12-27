@@ -67,7 +67,7 @@ jobs:
 
 ## Versions
 
-- `vX.Y.Z` tags are fixed: nothing can move or delete them (the ruleset is in keep's `infra/github/repos.tf`).
+- `vX.Y.Z` tags are fixed: a ruleset stops anyone moving or deleting them.
 - `vX` follows the latest `vX.Y.Z`.
 - Pin `@v1`, `@v1.2.3`, or a commit SHA with the version in a comment (`@<sha> # v1.2.3`), which Dependabot's `github-actions` updates keep current.
 - Every action and workflow shares one version: a breaking change to any of them is a new major.
