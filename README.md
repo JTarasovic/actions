@@ -20,7 +20,7 @@ Each runs one job, with the least permissions it needs; the caller's `permission
 
 | Workflow | Job | Permissions | Inputs |
 | --- | --- | --- | --- |
-| `lint.yml`: actionlint (with shellcheck) and zizmor on the repo's workflows and actions | `lint` | `contents: read` | `actionlint-version`, `zizmor-version` |
+| `lint.yml`: [actionlint](https://github.com/kjanat/actionlint) (the kjanat fork, with shellcheck) and zizmor on the repo's workflows and actions | `lint` | `contents: read` | `actionlint-version`, `zizmor-version` |
 | `secret-scan.yml`: betterleaks over the whole history | `betterleaks` | `contents: read` | `config` (default `.betterleaks.toml`, when it exists), `betterleaks-version` |
 | `pre-commit.yml`: the repo's pre-commit hooks on every file, after its mise tools | `pre-commit` | `contents: read` | `skip` (pre-commit's `SKIP`), `mise-tools` (default: all) |
 | `issue-inbox.yml`: labels a new issue that has no status label | `inbox` | `issues: write` | `label` (default `status:inbox`), `prefix` (default `status:`) |

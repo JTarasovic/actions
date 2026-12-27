@@ -1,6 +1,7 @@
 [tools]
-# actionlint and zizmor: the versions lint.yml defaults to
-actionlint = "1.7.12"
+# actionlint (the kjanat fork: rhysd's is no longer updated) and zizmor: the
+# versions lint.yml defaults to
+"github:kjanat/actionlint" = "1.17.1"
 zizmor = "1.33.1"
 shellcheck = "latest"
 gh = "latest"
