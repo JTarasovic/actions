@@ -6,9 +6,9 @@ on:
   workflow_call:
     inputs:
       actionlint-version:
-        description: actionlint version, installed with mise
+        description: Version of kjanat/actionlint (a fork of rhysd/actionlint), installed with mise
         type: string
-        default: "1.7.12"
+        default: "1.17.1"
       zizmor-version:
         description: zizmor version, installed with mise
         type: string
@@ -34,12 +34,12 @@ jobs:
       # runner IP's rate limit is spent
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
-          install_args: actionlint@${{ inputs.actionlint-version }} zizmor@${{ inputs.zizmor-version }}
+          install_args: github:kjanat/actionlint@${{ inputs.actionlint-version }} zizmor@${{ inputs.zizmor-version }}
 
       - name: actionlint
         env:
           VERSION: ${{ inputs.actionlint-version }}
-        run: mise x "actionlint@$VERSION" -- actionlint -color
+        run: mise x "github:kjanat/actionlint@$VERSION" -- actionlint -color
 
       # The online audits (known-vulnerable actions, impostor commits) need a
       # token; the job's read-only one is enough
