@@ -1,0 +1,4 @@
+# Every merge to main releases, and needs my approval. Agents have write
+# access, so without this they could approve each other's pull requests, or
+# Dependabot's
+* @JTarasovic
